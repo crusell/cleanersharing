@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "RegionShare",
+    name: "CleanerSharing",
     platforms: [.macOS(.v26)],
     targets: [
-        .target(name: "RegionShareCore"),
+        .target(name: "CleanerSharingCore"),
         .executableTarget(
-            name: "RegionShare",
-            dependencies: ["RegionShareCore"],
+            name: "CleanerSharing",
+            dependencies: ["CleanerSharingCore"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
-        .testTarget(name: "RegionShareCoreTests", dependencies: ["RegionShareCore"]),
+        .testTarget(name: "CleanerSharingCoreTests", dependencies: ["CleanerSharingCore"]),
     ]
 )

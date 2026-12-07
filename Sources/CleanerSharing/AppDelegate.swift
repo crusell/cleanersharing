@@ -1,5 +1,5 @@
 import AppKit
-import RegionShareCore
+import CleanerSharingCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -12,11 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var activity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem.button?.image = NSImage(systemSymbolName: "rectangle.dashed", accessibilityDescription: "Region Share")
+        statusItem.button?.image = NSImage(systemSymbolName: "rectangle.dashed", accessibilityDescription: "CleanerSharing")
         let menu = NSMenu()
         toggleItem.target = self
         menu.addItem(toggleItem)
-        menu.addItem(withTitle: "Quit Region Share", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         statusItem.menu = menu
 
         overlay.onChange = { [weak self] region, screen in self?.show(region, on: screen) }
@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func start() {
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             showAlert("Screen Recording access needed",
-                      "Allow Region Share in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen the app.")
+                      "Allow CleanerSharing in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen the app.")
             return
         }
         guard let screen = region.flatMap(NSScreen.containingCenter) ?? NSScreen.main else { return }

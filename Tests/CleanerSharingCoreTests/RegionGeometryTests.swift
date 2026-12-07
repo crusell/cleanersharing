@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import RegionShareCore
+@testable import CleanerSharingCore
 
 private let primary = CGRect(x: 0, y: 0, width: 5120, height: 1440)
 

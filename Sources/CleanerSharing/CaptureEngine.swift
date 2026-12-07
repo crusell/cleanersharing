@@ -1,5 +1,5 @@
 import AppKit
-import RegionShareCore
+import CleanerSharingCore
 import ScreenCaptureKit
 
 /// Streams a screen region, leaving out this app's own windows so the mirror never shows itself.

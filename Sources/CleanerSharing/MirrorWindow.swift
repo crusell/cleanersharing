@@ -7,7 +7,7 @@ final class MirrorWindow: NSWindow {
     init() {
         super.init(contentRect: CGRect(x: 0, y: 0, width: 640, height: 360),
                    styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        title = "Region Share"
+        title = "CleanerSharing"
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isReleasedWhenClosed = false

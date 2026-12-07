@@ -1,5 +1,5 @@
 import AppKit
-import RegionShareCore
+import CleanerSharingCore
 
 /// Outline around the shared region. Drag an edge to move it, a corner to resize it.
 /// The interior is fully transparent, so the window server passes clicks through to the apps below.
