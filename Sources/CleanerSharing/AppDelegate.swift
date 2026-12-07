@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let engine = CaptureEngine()
     private let drawer = ZoneDrawer()
     private let fitter = WindowFitter()
+    private let updater = Updater()
+    private let autoUpdateItem = NSMenuItem(title: "Check for Updates Automatically", action: #selector(toggleAutoUpdates), keyEquivalent: "")
     private let fitAccessItem = NSMenuItem(title: "Enable Fit to Zone…", action: #selector(enableFitToZone), keyEquivalent: "")
     private var region: CGRect?
     private var isRunning = false
@@ -38,6 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let guideItem = NSMenuItem(title: "Welcome Guide…", action: #selector(showGuide), keyEquivalent: "")
         guideItem.target = self
         menu.addItem(guideItem)
+        let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
+        autoUpdateItem.target = self
+        menu.addItem(autoUpdateItem)
         menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         menu.delegate = self
         statusItem.menu = menu
@@ -62,9 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         OnboardingWindow.shared.show()
     }
 
-    /// The guide's activation completes after `show()` returns, and raises the mirror then.
+    /// Activation (for the guide, drawing or Sparkle's window) completes after the call that asked for it,
+    /// and raises the mirror then.
     func applicationDidBecomeActive(_ notification: Notification) {
-        if OnboardingWindow.shared.isVisible { sendMirrorBack() }
+        sendMirrorBack()
     }
 
     private func sendMirrorBack() {
@@ -73,6 +81,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         fitAccessItem.isHidden = WindowFitter.isTrusted
+        autoUpdateItem.state = updater.automaticallyChecks ? .on : .off
+    }
+
+    @objc private func checkForUpdates() {
+        updater.check()
+    }
+
+    @objc private func toggleAutoUpdates() {
+        updater.automaticallyChecks.toggle()
     }
 
     @objc private func enableFitToZone() {
