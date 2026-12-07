@@ -126,6 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fitter.stop()
         engine.stop()
         mirror.orderOut(nil)
+        // So the next start doesn't flash the previous session's last frame to viewers.
+        mirror.display(nil)
         overlay.orderOut(nil)
         activity.map(ProcessInfo.processInfo.endActivity)
         activity = nil

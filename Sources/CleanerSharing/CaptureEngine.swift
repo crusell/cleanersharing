@@ -38,6 +38,7 @@ final class CaptureEngine: NSObject {
         var stream: SCStream?
         var filter: SCContentFilter?
         var displayID: CGDirectDisplayID?
+        var failure: Error?
         do {
             for await target in targets {
                 if filter == nil || displayID != target.displayID {
@@ -58,9 +59,11 @@ final class CaptureEngine: NSObject {
                 }
             }
         } catch {
-            if !Task.isCancelled { onStop?(error) }
+            failure = error
         }
+        // Stop first: onStop shows a modal alert, and the stream would keep capturing behind it.
         try? await stream?.stopCapture()
+        if let failure, !Task.isCancelled { onStop?(failure) }
     }
 
     private func makeFilter(displayID: CGDirectDisplayID) async throws -> SCContentFilter {
@@ -93,8 +96,8 @@ extension CaptureEngine: SCStreamOutput, SCStreamDelegate {
         // Idle frames carry no image buffer, so the last complete frame stays up.
         guard let surface = sampleBuffer.imageBuffer.flatMap(CVPixelBufferGetIOSurface)?.takeUnretainedValue() else { return }
         let frame = unsafeBitCast(surface, to: IOSurface.self)
-        // Safe: the stream output is registered on the main queue.
-        MainActor.assumeIsolated { onFrame?(frame) }
+        // Safe: the stream output is registered on the main queue. Frames still in flight after stop() are dropped.
+        MainActor.assumeIsolated { if session != nil { onFrame?(frame) } }
     }
 
     nonisolated func stream(_ stream: SCStream, didStopWithError error: Error) {

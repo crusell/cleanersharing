@@ -32,7 +32,7 @@ final class MirrorWindow: NSWindow {
         setFrame(CGRect(origin: origin, size: size), display: true)
     }
 
-    func display(_ surface: IOSurface) {
+    func display(_ surface: IOSurface?) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         frameLayer.contents = surface
