@@ -2,16 +2,19 @@ import AppKit
 import SwiftUI
 
 extension NSWindow {
-    /// Titled, chrome-less guide window hosting `view`.
-    static func guide(_ view: some View, size: CGSize, delegate: NSWindowDelegate) -> NSWindow {
-        let w = NSWindow(contentRect: CGRect(origin: .zero, size: size),
-                         styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+    /// Titled, chrome-less guide window hosting `view` and following its size.
+    static func guide(_ view: some View, delegate: NSWindowDelegate) -> NSWindow {
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = [.preferredContentSize]
+        let w = NSWindow(contentViewController: host)
+        w.styleMask = [.titled, .closable, .fullSizeContentView]
+        w.title = "Welcome to CleanerSharing"   // hidden, but listed in window pickers
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isMovableByWindowBackground = true
         w.isReleasedWhenClosed = false
         w.delegate = delegate
-        w.contentView = NSHostingView(rootView: view)
+        w.setContentSize(host.view.fittingSize)   // before centring, which needs the final size
         w.center()
         return w
     }

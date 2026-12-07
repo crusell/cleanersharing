@@ -77,9 +77,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
             self?.window?.performClose(nil)
             if startZone { self?.onStart() }
         }
-        let w = NSWindow.guide(view, size: CGSize(width: 500, height: 560), delegate: self)
-        (w.contentView as? NSHostingView<OnboardingView>)?.sizingOptions = [.preferredContentSize]   // follows the guide's height
-        w.center()   // again, at the fitted height
+        let w = NSWindow.guide(view, delegate: self)
         w.level = .floating   // stays above System Settings while the user grants permissions
         w.present()
         window = w
