@@ -108,6 +108,22 @@ public enum RegionGeometry {
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
+    /// The rectangle between two drag points, clamped to the display and rounded to whole points.
+    public static func dragBand(from start: CGPoint, to end: CGPoint, in display: CGRect) -> CGRect {
+        func clamped(_ point: CGPoint) -> CGPoint {
+            CGPoint(x: min(max(point.x, display.minX), display.maxX).rounded(),
+                    y: min(max(point.y, display.minY), display.maxY).rounded())
+        }
+        let (a, b) = (clamped(start), clamped(end))
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+
+    /// `dragBand`, or nil if it is smaller than the minimum size.
+    public static func dragRect(from start: CGPoint, to end: CGPoint, in display: CGRect) -> CGRect? {
+        let band = dragBand(from: start, to: end, in: display)
+        return band.width >= minimumSize.width && band.height >= minimumSize.height ? band : nil
+    }
+
     /// Which part of the border ring `point` is on; nil for the interior.
     public static func hitZone(at point: CGPoint, in bounds: CGRect, border: CGFloat, cornerLength: CGFloat) -> HitZone? {
         guard !bounds.insetBy(dx: border, dy: border).contains(point) else { return nil }

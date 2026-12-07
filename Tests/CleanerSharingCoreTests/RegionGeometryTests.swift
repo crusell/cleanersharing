@@ -170,3 +170,41 @@ private func expectRatio(_ rect: CGRect, _ ratio: CGFloat, sourceLocation: Sourc
     let corner = RegionGeometry.resize(region, corner: .topRight, by: CGVector(dx: -9000, dy: 0), in: primary, keeping: .sixteenNine)
     #expect(corner == CGRect(x: 1000, y: 200, width: 320, height: 180))
 }
+
+@Test func dragRectIsTheSameForEveryDragDirection() {
+    let a = CGPoint(x: 1000, y: 300), b = CGPoint(x: 1800, y: 800)
+    let expected = CGRect(x: 1000, y: 300, width: 800, height: 500)
+    for (from, to) in [(a, b), (b, a), (CGPoint(x: a.x, y: b.y), CGPoint(x: b.x, y: a.y)), (CGPoint(x: b.x, y: a.y), CGPoint(x: a.x, y: b.y))] {
+        #expect(RegionGeometry.dragRect(from: from, to: to, in: primary) == expected)
+    }
+}
+
+@Test func dragRectClampsToTheDisplay() {
+    #expect(RegionGeometry.dragRect(from: CGPoint(x: 4000, y: 1000), to: CGPoint(x: 9000, y: 5000), in: primary)
+        == CGRect(x: 4000, y: 1000, width: 1120, height: 440))
+    #expect(RegionGeometry.dragRect(from: CGPoint(x: 400, y: 500), to: CGPoint(x: -300, y: -300), in: primary)
+        == CGRect(x: 0, y: 0, width: 400, height: 500))
+    let left = CGRect(x: -1512, y: 300, width: 1512, height: 982)
+    #expect(RegionGeometry.dragRect(from: CGPoint(x: -1400, y: 400), to: CGPoint(x: 200, y: 900), in: left)
+        == CGRect(x: -1400, y: 400, width: 1400, height: 500))
+}
+
+@Test func dragRectUsesWholePoints() {
+    #expect(RegionGeometry.dragRect(from: CGPoint(x: 100.4, y: 200.6), to: CGPoint(x: 900.5, y: 700.2), in: primary)
+        == CGRect(x: 100, y: 201, width: 801, height: 499))
+}
+
+@Test func dragRectIsNilBelowTheMinimum() {
+    let from = CGPoint(x: 500, y: 500)
+    #expect(RegionGeometry.dragRect(from: from, to: from, in: primary) == nil)
+    #expect(RegionGeometry.dragRect(from: from, to: CGPoint(x: 819, y: 900), in: primary) == nil)
+    #expect(RegionGeometry.dragRect(from: from, to: CGPoint(x: 1200, y: 679), in: primary) == nil)
+    #expect(RegionGeometry.dragRect(from: from, to: CGPoint(x: 820, y: 680), in: primary)
+        == CGRect(x: 500, y: 500, width: 320, height: 180))
+}
+
+@Test func dragBandIgnoresTheMinimum() {
+    let from = CGPoint(x: 500, y: 500)
+    #expect(RegionGeometry.dragBand(from: from, to: CGPoint(x: 510, y: 480), in: primary)
+        == CGRect(x: 500, y: 480, width: 10, height: 20))
+}

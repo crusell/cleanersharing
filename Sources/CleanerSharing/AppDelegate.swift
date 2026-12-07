@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let mirror = MirrorWindow()
     private let overlay = RegionOverlay()
     private let engine = CaptureEngine()
+    private let drawer = ZoneDrawer()
     private var region: CGRect?
     private var isRunning = false
     private let ratioMenu = NSMenu()
@@ -17,6 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         toggleItem.target = self
         menu.addItem(toggleItem)
+        let drawItem = NSMenuItem(title: "Draw Zone…", action: #selector(drawZone), keyEquivalent: "")
+        drawItem.target = self
+        menu.addItem(drawItem)
         for (index, ratio) in AspectRatio.allCases.enumerated() {
             let item = NSMenuItem(title: ratio.title, action: #selector(selectRatio), keyEquivalent: "")
             item.target = self
@@ -33,10 +37,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlay.onChange = { [weak self] region, screen in self?.show(region, on: screen) }
         engine.onFrame = { [weak self] surface in self?.mirror.display(surface) }
         engine.onStop = { [weak self] error in
+            // The draw windows sit above the alert and would swallow its clicks.
+            self?.drawer.cancel()
             self?.stop()
             self?.showAlert("Capture stopped", error.localizedDescription)
         }
+        drawer.onEnd = { [weak self] zone in self?.endDrawing(zone) }
         start()
+    }
+
+    @objc private func drawZone() {
+        guard ensureCaptureAccess() else { return }
+        drawer.begin()
+    }
+
+    /// A drawn zone replaces the ratio with Free and is applied in one step.
+    private func endDrawing(_ zone: (rect: CGRect, screen: NSScreen)?) {
+        if let zone {
+            select(.free)
+            if isRunning {
+                show(zone.rect, on: zone.screen)
+            } else {
+                region = zone.rect
+                start()
+            }
+        }
+        // Activating the app for drawing raised the mirror, which belongs behind other windows.
+        if isRunning { mirror.orderBack(nil) }
+    }
+
+    private func select(_ ratio: AspectRatio) {
+        overlay.lockedRatio = ratio
+        for (index, item) in ratioMenu.items.enumerated() { item.state = AspectRatio.allCases[index] == ratio ? .on : .off }
     }
 
     @objc private func toggle() {
@@ -44,19 +76,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func selectRatio(_ sender: NSMenuItem) {
-        overlay.lockedRatio = AspectRatio.allCases[sender.tag]
-        for item in ratioMenu.items { item.state = item === sender ? .on : .off }
+        select(AspectRatio.allCases[sender.tag])
         // When stopped, start() applies it.
         guard isRunning, let region, let screen = NSScreen.containingCenter(of: region) else { return }
         show(RegionGeometry.apply(overlay.lockedRatio, to: region, in: screen.frame), on: screen)
     }
 
-    private func start() {
+    private func ensureCaptureAccess() -> Bool {
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             showAlert("Screen Recording access needed",
                       "Allow CleanerSharing in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen the app.")
-            return
+            return false
         }
+        return true
+    }
+
+    private func start() {
+        guard ensureCaptureAccess() else { return }
         guard let screen = region.flatMap(NSScreen.containingCenter) ?? NSScreen.main else { return }
         isRunning = true
         toggleItem.title = "Stop"
