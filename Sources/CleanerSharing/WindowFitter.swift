@@ -24,10 +24,13 @@ final class WindowFitter {
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system prompt that leads to the Accessibility pane.
+    /// Adds CleanerSharing to the Accessibility list and opens it. macOS doesn't always show its own prompt,
+    /// so that alone could leave the button doing nothing.
     static func requestAccess() {
         // The literal is kAXTrustedCheckOptionPrompt; the global is not usable under Swift 6.
-        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        if !AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) {
+            SystemSettings.open(.accessibility)
+        }
     }
 
     init() {
