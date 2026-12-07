@@ -55,3 +55,118 @@ private let primary = CGRect(x: 0, y: 0, width: 5120, height: 1440)
     #expect(zone(200, 150) == nil)
     #expect(zone(15, 15) == nil)
 }
+
+// MARK: Aspect ratio
+
+private let ratios: [(AspectRatio, CGFloat)] = [(.sixteenNine, 16.0 / 9), (.sixteenTen, 1.6), (.fourThree, 4.0 / 3)]
+
+private func expectRatio(_ rect: CGRect, _ ratio: CGFloat, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(abs(rect.width / rect.height - ratio) < 1 / rect.height + 0.001, sourceLocation: sourceLocation)
+}
+
+@Test func applyFreeLeavesRegion() {
+    let region = CGRect(x: 10, y: 20, width: 500, height: 400)
+    #expect(RegionGeometry.apply(.free, to: region, in: primary) == region)
+}
+
+@Test func applyKeepsHeightAndCentre() {
+    let region = CGRect(x: 1000, y: 200, width: 1000, height: 800)
+    #expect(RegionGeometry.apply(.sixteenNine, to: region, in: primary)
+        == CGRect(x: 1000 + 500 - 711, y: 200, width: 1422, height: 800))
+    #expect(RegionGeometry.apply(.fourThree, to: region, in: primary)
+        == CGRect(x: 1500 - 533, y: 200, width: 1067, height: 800))
+    for (ratio, value) in ratios {
+        let result = RegionGeometry.apply(ratio, to: region, in: primary)
+        #expect(result.height == 800 && abs(result.midX - 1500) <= 1 && result.midY == 600)
+        expectRatio(result, value)
+    }
+}
+
+@Test func applyLeavesConformingRegion() {
+    // 1002 x 564 is what a locked resize to width 1002 gives; 564 x 16/9 rounds to 1003.
+    let region = CGRect(x: 1000, y: 200, width: 1002, height: 564)
+    #expect(RegionGeometry.apply(.sixteenNine, to: region, in: primary) == region)
+}
+
+@Test func applyShrinksWhenTooWide() {
+    let display = CGRect(x: 0, y: 0, width: 1000, height: 1000)
+    let region = CGRect(x: 100, y: 100, width: 600, height: 800)
+    #expect(RegionGeometry.apply(.fourThree, to: region, in: display) == CGRect(x: 0, y: 125, width: 1000, height: 750))
+    let wide = RegionGeometry.apply(.sixteenNine, to: region, in: display)
+    #expect(wide.size == CGSize(width: 1000, height: 563) && display.contains(wide))
+}
+
+@Test func applyClampsAtEdges() {
+    let region = CGRect(x: 4800, y: 1200, width: 300, height: 400)
+    let result = RegionGeometry.apply(.sixteenNine, to: region, in: primary)
+    #expect(result == CGRect(x: 5120 - 711, y: 1440 - 400, width: 711, height: 400))
+    #expect(primary.contains(result))
+}
+
+@Test func applyNeverBelowMinimum() {
+    let region = CGRect(x: 1000, y: 500, width: 100, height: 50)
+    for (ratio, value) in ratios {
+        let result = RegionGeometry.apply(ratio, to: region, in: primary)
+        #expect(result.width >= 320 && result.height >= 180)
+        expectRatio(result, value)
+    }
+    #expect(RegionGeometry.apply(.sixteenNine, to: region, in: primary).size == CGSize(width: 320, height: 180))
+    #expect(RegionGeometry.apply(.fourThree, to: region, in: primary).size == CGSize(width: 320, height: 240))
+}
+
+@Test func clampKeepingRatioRestoresRatioOnSmallerDisplay() {
+    let small = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    let moved = CGRect(x: 900, y: 100, width: 1920, height: 1080)
+    let result = RegionGeometry.clamp(moved, to: small, keeping: .sixteenNine)
+    #expect(small.contains(result))
+    expectRatio(result, 16.0 / 9)
+    let fits = CGRect(x: 900, y: 100, width: 800, height: 450)
+    #expect(RegionGeometry.clamp(fits, to: small, keeping: .sixteenNine) == CGRect(x: 200, y: 100, width: 800, height: 450))
+}
+
+@Test func lockedResizeFromEachCorner() {
+    let region = CGRect(x: 1000, y: 200, width: 1600, height: 900)
+    let ratio = AspectRatio.sixteenNine
+    func resized(_ corner: Corner, _ dx: CGFloat) -> CGRect {
+        RegionGeometry.resize(region, corner: corner, by: CGVector(dx: dx, dy: 77), in: primary, keeping: ratio)
+    }
+    #expect(resized(.topRight, 160) == CGRect(x: 1000, y: 200, width: 1760, height: 990))
+    #expect(resized(.bottomRight, 160) == CGRect(x: 1000, y: 1100 - 990, width: 1760, height: 990))
+    #expect(resized(.topLeft, -160) == CGRect(x: 2600 - 1760, y: 200, width: 1760, height: 990))
+    #expect(resized(.bottomLeft, -160) == CGRect(x: 2600 - 1760, y: 1100 - 990, width: 1760, height: 990))
+    #expect(resized(.topRight, -160) == CGRect(x: 1000, y: 200, width: 1440, height: 810))
+}
+
+@Test func lockedResizeStopsAtDisplayEdges() {
+    let region = CGRect(x: 1000, y: 200, width: 1600, height: 900)
+    let ratio = AspectRatio.sixteenNine
+    // Top edge is the limit: room above is 1240, so width <= 2204.
+    let top = RegionGeometry.resize(region, corner: .topRight, by: CGVector(dx: 9000, dy: 0), in: primary, keeping: ratio)
+    #expect(top == CGRect(x: 1000, y: 200, width: 2204, height: 1240))
+    // Left edge is the limit.
+    let leftRegion = CGRect(x: 300, y: 200, width: 1600, height: 900)
+    let left = RegionGeometry.resize(leftRegion, corner: .topLeft, by: CGVector(dx: -9000, dy: 0), in: primary, keeping: ratio)
+    #expect(left == CGRect(x: 0, y: 200, width: 1900, height: 1069))
+    // Bottom corner drags toward the bottom edge.
+    let bottom = RegionGeometry.resize(region, corner: .bottomRight, by: CGVector(dx: 9000, dy: 0), in: primary, keeping: ratio)
+    #expect(bottom == CGRect(x: 1000, y: 0, width: 1955, height: 1100))
+    // Right edge is the limit.
+    let right = RegionGeometry.resize(CGRect(x: 4000, y: 200, width: 800, height: 450), corner: .topRight,
+                                      by: CGVector(dx: 9000, dy: 0), in: primary, keeping: ratio)
+    #expect(right == CGRect(x: 4000, y: 200, width: 1120, height: 630))
+}
+
+@Test func lockedResizeStopsAtMinimumSize() {
+    let region = CGRect(x: 1000, y: 200, width: 1600, height: 900)
+    for (ratio, value) in ratios {
+        for corner in [Corner.topLeft, .topRight, .bottomLeft, .bottomRight] {
+            let result = RegionGeometry.resize(region, corner: corner, by: CGVector(dx: corner.isLeft ? 9000 : -9000, dy: 0),
+                                               in: primary, keeping: ratio)
+            #expect(result.width == 320 && result.height >= 180)
+            expectRatio(result, value)
+            #expect(primary.contains(result))
+        }
+    }
+    let corner = RegionGeometry.resize(region, corner: .topRight, by: CGVector(dx: -9000, dy: 0), in: primary, keeping: .sixteenNine)
+    #expect(corner == CGRect(x: 1000, y: 200, width: 320, height: 180))
+}

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let engine = CaptureEngine()
     private var region: CGRect?
     private var isRunning = false
+    private let ratioMenu = NSMenu()
     private var activity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -16,6 +17,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         toggleItem.target = self
         menu.addItem(toggleItem)
+        for (index, ratio) in AspectRatio.allCases.enumerated() {
+            let item = NSMenuItem(title: ratio.title, action: #selector(selectRatio), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.state = ratio == overlay.lockedRatio ? .on : .off
+            ratioMenu.addItem(item)
+        }
+        let ratioItem = NSMenuItem(title: "Aspect Ratio", action: nil, keyEquivalent: "")
+        ratioItem.submenu = ratioMenu
+        menu.addItem(ratioItem)
         menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         statusItem.menu = menu
 
@@ -32,6 +43,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isRunning ? stop() : start()
     }
 
+    @objc private func selectRatio(_ sender: NSMenuItem) {
+        overlay.lockedRatio = AspectRatio.allCases[sender.tag]
+        for item in ratioMenu.items { item.state = item === sender ? .on : .off }
+        // When stopped, start() applies it.
+        guard isRunning, let region, let screen = NSScreen.containingCenter(of: region) else { return }
+        show(RegionGeometry.apply(overlay.lockedRatio, to: region, in: screen.frame), on: screen)
+    }
+
     private func start() {
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             showAlert("Screen Recording access needed",
@@ -43,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         toggleItem.title = "Stop"
         // Without this, App Nap can throttle the mirror while it is covered.
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Mirroring a screen region")
-        show(RegionGeometry.clamp(region ?? Self.defaultRegion(on: screen), to: screen.frame), on: screen)
+        let clamped = RegionGeometry.clamp(region ?? Self.defaultRegion(on: screen), to: screen.frame)
+        show(RegionGeometry.apply(overlay.lockedRatio, to: clamped, in: screen.frame), on: screen)
         // Behind other windows: Teams can still capture it there, and it stays out of the way.
         mirror.orderBack(nil)
         overlay.orderFrontRegardless()

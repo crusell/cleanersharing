@@ -7,6 +7,7 @@ final class RegionOverlay: NSPanel {
     static let border: CGFloat = 6
     static let cornerLength: CGFloat = 24
 
+    var lockedRatio = AspectRatio.free
     var onChange: ((CGRect, NSScreen) -> Void)?
     var region: CGRect { frame.insetBy(dx: Self.border, dy: Self.border) }
 
@@ -60,11 +61,12 @@ private final class BorderView: NSView {
         let delta = CGVector(dx: (mouse.x - drag.mouse.x).rounded(), dy: (mouse.y - drag.mouse.y).rounded())
         switch drag.zone {
         case .corner(let corner):
-            overlay.onChange?(RegionGeometry.resize(drag.region, corner: corner, by: delta, in: drag.screen.frame), drag.screen)
+            overlay.onChange?(RegionGeometry.resize(drag.region, corner: corner, by: delta, in: drag.screen.frame,
+                                                    keeping: overlay.lockedRatio), drag.screen)
         case .edge:
             let moved = drag.region.offsetBy(dx: delta.dx, dy: delta.dy)
             let screen = NSScreen.containingCenter(of: moved) ?? NSScreen.containingCenter(of: overlay.region) ?? drag.screen
-            overlay.onChange?(RegionGeometry.clamp(moved, to: screen.frame), screen)
+            overlay.onChange?(RegionGeometry.clamp(moved, to: screen.frame, keeping: overlay.lockedRatio), screen)
         }
     }
 
