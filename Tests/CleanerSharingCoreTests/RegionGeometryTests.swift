@@ -208,3 +208,61 @@ private func expectRatio(_ rect: CGRect, _ ratio: CGFloat, sourceLocation: Sourc
     #expect(RegionGeometry.dragBand(from: from, to: CGPoint(x: 510, y: 480), in: primary)
         == CGRect(x: 500, y: 480, width: 10, height: 20))
 }
+
+// MARK: - Fit to zone
+
+@Test func flipUsesPrimaryHeightWithDisplaysAboveAndLeft() {
+    let height: CGFloat = 1440
+    let onPrimary = CGRect(x: 100, y: 200, width: 800, height: 600)
+    #expect(FitToZone.flip(onPrimary, primaryHeight: height) == CGRect(x: 100, y: 640, width: 800, height: 600))
+    // A display above the primary has negative top-left y; one to the left has negative x.
+    let above = CGRect(x: 10, y: 2000, width: 400, height: 300)
+    #expect(FitToZone.flip(above, primaryHeight: height) == CGRect(x: 10, y: -860, width: 400, height: 300))
+    let left = CGRect(x: -1500, y: 400, width: 800, height: 600)
+    #expect(FitToZone.flip(left, primaryHeight: height) == CGRect(x: -1500, y: 440, width: 800, height: 600))
+    for rect in [onPrimary, above, left] {
+        #expect(FitToZone.flip(FitToZone.flip(rect, primaryHeight: height), primaryHeight: height) == rect)
+    }
+}
+
+@Test func targetAvoidsMenuBarAndDock() {
+    let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+    let bottomDock = CGRect(x: 0, y: 70, width: 1920, height: 985)
+    #expect(FitToZone.target(zone: screen, visibleFrame: bottomDock) == bottomDock)
+    let leftDock = CGRect(x: 60, y: 0, width: 1860, height: 1055)
+    #expect(FitToZone.target(zone: screen, visibleFrame: leftDock) == leftDock)
+    let inside = CGRect(x: 200, y: 200, width: 800, height: 600)
+    #expect(FitToZone.target(zone: inside, visibleFrame: bottomDock) == inside)
+}
+
+@Test func offerRequiresMoveCentreInZoneAndNotFitted() {
+    let zone = CGRect(x: 100, y: 100, width: 1000, height: 600)
+    let target = zone
+    let before = CGRect(x: 300, y: 200, width: 400, height: 300)
+    let moved = before.offsetBy(dx: 50, dy: 0)
+    #expect(FitToZone.shouldOffer(before: before, after: moved, zone: zone, target: target))
+    // Resized in place also counts as changed.
+    #expect(FitToZone.shouldOffer(before: before, after: before.insetBy(dx: -10, dy: -10), zone: zone, target: target))
+    // A plain click leaves the bounds alone.
+    #expect(!FitToZone.shouldOffer(before: before, after: before, zone: zone, target: target))
+    // Centre outside the zone, even though the window overlaps it.
+    let out = CGRect(x: -200, y: 200, width: 400, height: 300)
+    #expect(!FitToZone.shouldOffer(before: before, after: out, zone: zone, target: target))
+    // Already within 1 pt of the target.
+    #expect(!FitToZone.shouldOffer(before: before, after: target.offsetBy(dx: 1, dy: -1), zone: zone, target: target))
+    #expect(FitToZone.shouldOffer(before: before, after: target.offsetBy(dx: 2, dy: 0), zone: zone, target: target))
+}
+
+@Test func placementCentresSmallerAndAlignsLargerTopLeft() {
+    let target = CGRect(x: 100, y: 100, width: 1000, height: 600)
+    #expect(FitToZone.placement(of: CGSize(width: 800, height: 400), in: target)
+        == CGRect(x: 200, y: 200, width: 800, height: 400))
+    #expect(FitToZone.placement(of: CGSize(width: 1000, height: 600), in: target) == target)
+    // Larger: the top edge (maxY in AppKit) and left edge line up.
+    #expect(FitToZone.placement(of: CGSize(width: 1200, height: 700), in: target)
+        == CGRect(x: 100, y: 0, width: 1200, height: 700))
+    #expect(FitToZone.placement(of: CGSize(width: 1200, height: 400), in: target)
+        == CGRect(x: 100, y: 300, width: 1200, height: 400))
+    #expect(FitToZone.centred(CGSize(width: 1200, height: 700), in: target)
+        == CGRect(x: 0, y: 50, width: 1200, height: 700))
+}

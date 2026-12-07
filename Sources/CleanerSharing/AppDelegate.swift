@@ -1,13 +1,15 @@
 import AppKit
 import CleanerSharingCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let toggleItem = NSMenuItem(title: "Start", action: #selector(toggle), keyEquivalent: "")
     private let mirror = MirrorWindow()
     private let overlay = RegionOverlay()
     private let engine = CaptureEngine()
     private let drawer = ZoneDrawer()
+    private let fitter = WindowFitter()
+    private let fitAccessItem = NSMenuItem(title: "Enable Fit to Zone…", action: #selector(enableFitToZone), keyEquivalent: "")
     private var region: CGRect?
     private var isRunning = false
     private let ratioMenu = NSMenu()
@@ -31,7 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let ratioItem = NSMenuItem(title: "Aspect Ratio", action: nil, keyEquivalent: "")
         ratioItem.submenu = ratioMenu
         menu.addItem(ratioItem)
+        fitAccessItem.target = self
+        menu.addItem(fitAccessItem)
         menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.delegate = self
         statusItem.menu = menu
 
         overlay.onChange = { [weak self] region, screen in self?.show(region, on: screen) }
@@ -46,8 +51,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         start()
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        fitAccessItem.isHidden = WindowFitter.isTrusted
+    }
+
+    @objc private func enableFitToZone() {
+        WindowFitter.requestAccess()
+    }
+
     @objc private func drawZone() {
         guard ensureCaptureAccess() else { return }
+        fitter.hide()
         drawer.begin()
     }
 
@@ -96,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let screen = region.flatMap(NSScreen.containingCenter) ?? NSScreen.main else { return }
         isRunning = true
         toggleItem.title = "Stop"
+        fitter.start()
         // Without this, App Nap can throttle the mirror while it is covered.
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Mirroring a screen region")
         let clamped = RegionGeometry.clamp(region ?? Self.defaultRegion(on: screen), to: screen.frame)
@@ -108,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func stop() {
         isRunning = false
         toggleItem.title = "Start"
+        fitter.stop()
         engine.stop()
         mirror.orderOut(nil)
         overlay.orderOut(nil)
@@ -117,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func show(_ region: CGRect, on screen: NSScreen) {
         self.region = region
+        fitter.setZone(region)
         overlay.show(region)
         mirror.resize(to: region.size, on: screen)
         engine.capture(region, on: screen)
