@@ -37,7 +37,7 @@ private final class BorderView: NSView {
         let ring = NSBezierPath(rect: bounds)
         ring.append(NSBezierPath(rect: bounds.insetBy(dx: RegionOverlay.border, dy: RegionOverlay.border)))
         ring.windingRule = .evenOdd
-        NSColor.systemOrange.setFill()
+        Settings.shared.zoneNSColor.setFill()
         ring.fill()
     }
 

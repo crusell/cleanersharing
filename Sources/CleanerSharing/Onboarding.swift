@@ -181,7 +181,7 @@ private struct OnboardingView: View {
     }
 
     private static let stepTexts = [
-        "Place the zone: drag its orange outline, drag a corner to resize, or choose Draw Zone… in the menu.",
+        "Place the zone: drag its outline, drag a corner to resize, or choose Draw Zone… in the menu.",
         "In Teams, share the window named CleanerSharing.",
         "Work inside the zone. Leave the CleanerSharing window behind your other windows; don't minimise it.",
     ]

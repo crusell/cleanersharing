@@ -10,7 +10,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let drawer = ZoneDrawer()
     private let fitter = WindowFitter()
     private let updater = Updater()
-    private let autoUpdateItem = NSMenuItem(title: "Check for Updates Automatically", action: #selector(toggleAutoUpdates), keyEquivalent: "")
     private let fitAccessItem = NSMenuItem(title: "Enable Fit to Zone…", action: #selector(enableFitToZone), keyEquivalent: "")
     private var region: CGRect?
     private var isRunning = false
@@ -43,8 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         updateItem.target = self
         menu.addItem(updateItem)
-        autoUpdateItem.target = self
-        menu.addItem(autoUpdateItem)
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
         menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         menu.delegate = self
         statusItem.menu = menu
@@ -61,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Activating the app for the guide raises the mirror, which belongs behind other windows.
         OnboardingWindow.shared.onVisibilityChange = { [weak self] in self?.sendMirrorBack() }
         OnboardingWindow.shared.onStart = { [weak self] in self?.start() }
+        SettingsWindow.shared.onVisibilityChange = { [weak self] in self?.sendMirrorBack() }
+        Settings.shared.onZoneColorChange = { [weak self] in
+            self?.overlay.contentView?.needsDisplay = true
+            self?.drawer.redraw()
+        }
         // No system prompt at launch; the guide raises them from its buttons.
         if OnboardingWindow.shared.shouldShowAtLaunch { showGuide() } else { start() }
     }
@@ -69,7 +74,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         OnboardingWindow.shared.show()
     }
 
-    /// Activation (for the guide, drawing or Sparkle's window) completes after the call that asked for it,
+    @objc private func showSettings() {
+        SettingsWindow.shared.show(updater: updater)
+    }
+
+    /// Activation (for the guide, Settings, drawing or Sparkle's window) completes after the call that asked for it,
     /// and raises the mirror then.
     func applicationDidBecomeActive(_ notification: Notification) {
         sendMirrorBack()
@@ -81,15 +90,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         fitAccessItem.isHidden = WindowFitter.isTrusted
-        autoUpdateItem.state = updater.automaticallyChecks ? .on : .off
     }
 
     @objc private func checkForUpdates() {
         updater.check()
-    }
-
-    @objc private func toggleAutoUpdates() {
-        updater.automaticallyChecks.toggle()
     }
 
     @objc private func enableFitToZone() {

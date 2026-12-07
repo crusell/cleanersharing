@@ -33,6 +33,8 @@ final class ZoneDrawer {
 
     func cancel() { finish(nil) }
 
+    func redraw() { for window in windows { window.drawView.needsDisplay = true } }
+
     /// The window under the pointer takes key, so Esc arrives.
     private func focus() {
         let mouse = NSEvent.mouseLocation
@@ -106,7 +108,7 @@ private final class DrawView: NSView {
         let local = band.offsetBy(dx: -window.frame.minX, dy: -window.frame.minY)
         NSColor.white.withAlphaComponent(0.15).setFill()
         local.fill()
-        NSColor.systemOrange.setStroke()
+        Settings.shared.zoneNSColor.setStroke()
         let outline = NSBezierPath(rect: local)
         outline.lineWidth = 2
         outline.stroke()
