@@ -35,6 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ratioItem)
         fitAccessItem.target = self
         menu.addItem(fitAccessItem)
+        let guideItem = NSMenuItem(title: "Welcome Guide…", action: #selector(showGuide), keyEquivalent: "")
+        guideItem.target = self
+        menu.addItem(guideItem)
         menu.addItem(withTitle: "Quit CleanerSharing", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         menu.delegate = self
         statusItem.menu = menu
@@ -48,7 +51,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.showAlert("Capture stopped", error.localizedDescription)
         }
         drawer.onEnd = { [weak self] zone in self?.endDrawing(zone) }
-        start()
+        // Activating the app for the guide raises the mirror, which belongs behind other windows.
+        OnboardingWindow.shared.onVisibilityChange = { [weak self] in self?.sendMirrorBack() }
+        OnboardingWindow.shared.onStart = { [weak self] in self?.start() }
+        // No system prompt at launch; the guide raises them from its buttons.
+        if OnboardingWindow.shared.shouldShowAtLaunch { showGuide() } else { start() }
+    }
+
+    @objc private func showGuide() {
+        OnboardingWindow.shared.show()
+    }
+
+    /// The guide's activation completes after `show()` returns, and raises the mirror then.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if OnboardingWindow.shared.isVisible { sendMirrorBack() }
+    }
+
+    private func sendMirrorBack() {
+        if isRunning { mirror.orderBack(nil) }
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -60,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func drawZone() {
-        guard ensureCaptureAccess() else { return }
+        guard hasCaptureAccess() else { return }
         fitter.hide()
         drawer.begin()
     }
@@ -77,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         // Activating the app for drawing raised the mirror, which belongs behind other windows.
-        if isRunning { mirror.orderBack(nil) }
+        sendMirrorBack()
     }
 
     private func select(_ ratio: AspectRatio) {
@@ -96,19 +116,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         show(RegionGeometry.apply(overlay.lockedRatio, to: region, in: screen.frame), on: screen)
     }
 
-    private func ensureCaptureAccess() -> Bool {
-        guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-            showAlert("Screen Recording access needed",
-                      "Allow CleanerSharing in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen the app.")
+    /// Without Screen Recording the guide opens instead of a system prompt.
+    private func hasCaptureAccess() -> Bool {
+        guard CGPreflightScreenCaptureAccess() else {
+            showGuide()
             return false
         }
         return true
     }
 
     private func start() {
-        guard ensureCaptureAccess() else { return }
+        guard hasCaptureAccess() else { return }
         guard let screen = region.flatMap(NSScreen.containingCenter) ?? NSScreen.main else { return }
         isRunning = true
+        OnboardingWindow.shared.zoneRunning = true
         toggleItem.title = "Stop"
         fitter.start()
         // Without this, App Nap can throttle the mirror while it is covered.
@@ -122,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func stop() {
         isRunning = false
+        OnboardingWindow.shared.zoneRunning = false
         toggleItem.title = "Start"
         fitter.stop()
         engine.stop()
