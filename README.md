@@ -6,6 +6,8 @@
 A small menu bar app for macOS 26+. Mark a zone of the desktop; CleanerSharing mirrors it into a window that you
 share in Microsoft Teams.
 
+**[⬇ Download CleanerSharing for macOS](https://github.com/crusell/cleanersharing/releases/latest/download/CleanerSharing.dmg)** · notarized, universal, macOS 26+
+
 ## Why
 
 On a very wide screen (for example 49", 5120×1440), sharing the whole screen makes text tiny for everyone else,
@@ -14,7 +16,7 @@ whatever windows you put in it.
 
 ## How to use it with Teams
 
-1. Open CleanerSharing. The welcome guide helps you grant access the first time. Choose **Start**, and an outline
+1. Download the DMG, drag CleanerSharing to Applications and open it. The welcome guide helps you grant access the first time. Choose **Start**, and an outline
    marks the zone. The menu is under the dashed-rectangle icon in the menu bar.
 2. Move the zone by dragging its outline. Resize it by dragging a corner.
 3. In Teams, choose **Share › Window** and pick the window named **CleanerSharing**.
@@ -58,8 +60,6 @@ The app is not sandboxed.
 - Tested in Microsoft Teams only. Other meeting apps that can share a window should work, but are untested.
 - Don't minimise the mirror window. Leave it behind other windows instead.
 - Behaviour with the mirror on another Space is untested.
-- There are no releases or downloads yet. You build it from source, and the update check finds nothing until the
-  first release.
 - The zone and its aspect ratio are not remembered after you quit.
 
 ## Build
