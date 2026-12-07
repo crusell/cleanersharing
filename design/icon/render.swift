@@ -68,7 +68,7 @@ func render(_ px: Int) -> CGImage {
                    CGPoint(x: 0, y: 100), CGPoint(x: 0, y: 924))
     }
 
-    // A very wide screen (white outline), the zone marked on it (orange), and the mirror window lifted off it (glass).
+    // A very wide screen (white outline), the zone marked on it (purple), and the mirror window lifted off it (glass).
     let lw: CGFloat = small ? 96 : 64
     let screen = small ? CGRect(x: 208, y: 322, width: 608, height: 380) : CGRect(x: 232, y: 478, width: 560, height: 220)
     let zone = small ? CGRect(x: 512, y: 406, width: 220, height: 212) : CGRect(x: 554, y: 530, width: 186, height: 116)
@@ -107,15 +107,15 @@ func render(_ px: Int) -> CGImage {
         }
     }
 
-    // The zone: glossy orange block (the app's orange outline, and CleanerEdit's orange, as the accent).
+    // The zone: glossy block in Aura purple (#8A61FE), like the app's zone outline.
     let block = squircle(zone, zoneRadius)
     ctx.scoped {
         shadow(small ? 0 : 12, small ? 0 : 24, 0.35)
-        ctx.addPath(block); ctx.setFillColor(rgb(0xFF8A1E)); ctx.fillPath()
+        ctx.addPath(block); ctx.setFillColor(rgb(0x8A61FE)); ctx.fillPath()
     }
     ctx.scoped {
         ctx.addPath(block); ctx.clip()
-        ctx.linear(gradient([(0, rgb(0xFFB02E)), (1, rgb(0xF9660F))]),
+        ctx.linear(gradient([(0, rgb(0x9B78FF)), (1, rgb(0x7A4DF5))]),
                    CGPoint(x: 0, y: zone.minY), CGPoint(x: 0, y: zone.maxY))
         if !small {
             // Specular highlight + rim.
