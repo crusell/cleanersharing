@@ -23,6 +23,9 @@ final class RegionOverlay: NSPanel {
         contentView = BorderView()
     }
 
+    /// AppKit would push the outline down from under the menu bar, away from the region it marks.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     func show(_ region: CGRect) {
         setFrame(region.insetBy(dx: -Self.border, dy: -Self.border), display: true)
     }
