@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var region: CGRect?
     private var isRunning = false
     private let ratioMenu = NSMenu()
+    private let snapItem = NSMenuItem(title: "CleanerSnap Zones", action: nil, keyEquivalent: "")
     private var activity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -24,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let drawItem = NSMenuItem(title: "Draw Zone…", action: #selector(drawZone), keyEquivalent: "")
         drawItem.target = self
         menu.addItem(drawItem)
+        menu.addItem(snapItem)
         for (index, ratio) in AspectRatio.allCases.enumerated() {
             let item = NSMenuItem(title: ratio.title, action: #selector(selectRatio), keyEquivalent: "")
             item.target = self
@@ -90,6 +92,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         fitAccessItem.isHidden = WindowFitter.isTrusted
+        updateSnapItem()
+    }
+
+    /// Offers CleanerSnap's zones while it runs, for the display the zone is on.
+    private func updateSnapItem() {
+        let isSnapRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "org.cleanersnap.CleanerSnap").isEmpty
+        snapItem.isHidden = !isSnapRunning
+        guard isSnapRunning, let screen = zoneScreen else { return }
+        let menu = NSMenu()
+        for group in SnapZone.groups {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            for zone in group {
+                let item = NSMenuItem(title: zone.title(standing: screen.isStanding), action: #selector(selectSnapZone), keyEquivalent: "")
+                item.target = self
+                item.representedObject = zone
+                item.state = isRunning && region == zone.rect(in: screen.visibleFrame, standing: screen.isStanding) ? .on : .off
+                menu.addItem(item)
+            }
+        }
+        snapItem.submenu = menu
+    }
+
+    @objc private func selectSnapZone(_ sender: NSMenuItem) {
+        guard let zone = sender.representedObject as? SnapZone, let screen = zoneScreen else { return }
+        drawer.cancel()
+        use(zone.rect(in: screen.visibleFrame, standing: screen.isStanding), on: screen)
     }
 
     @objc private func checkForUpdates() {
@@ -106,19 +134,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         drawer.begin()
     }
 
-    /// A drawn zone replaces the ratio with Free and is applied in one step.
     private func endDrawing(_ zone: (rect: CGRect, screen: NSScreen)?) {
-        if let zone {
-            select(.free)
-            if isRunning {
-                show(zone.rect, on: zone.screen)
-            } else {
-                region = zone.rect
-                start()
-            }
-        }
+        if let zone { use(zone.rect, on: zone.screen) }
         // Activating the app for drawing raised the mirror, which belongs behind other windows.
         sendMirrorBack()
+    }
+
+    /// A drawn zone or one of CleanerSnap's replaces the ratio with Free and is applied in one step.
+    private func use(_ zone: CGRect, on screen: NSScreen) {
+        select(.free)
+        if isRunning {
+            show(zone, on: screen)
+        } else {
+            region = zone
+            start()
+        }
     }
 
     private func select(_ ratio: AspectRatio) {
@@ -146,9 +176,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return true
     }
 
+    /// The display the zone is on, or would start on.
+    private var zoneScreen: NSScreen? { region.flatMap(NSScreen.containingCenter) ?? NSScreen.main }
+
     private func start() {
         guard hasCaptureAccess() else { return }
-        guard let screen = region.flatMap(NSScreen.containingCenter) ?? NSScreen.main else { return }
+        guard let screen = zoneScreen else { return }
         isRunning = true
         OnboardingWindow.shared.zoneRunning = true
         toggleItem.title = "Stop"
@@ -203,6 +236,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 extension NSScreen {
+    /// Taller than it is wide.
+    var isStanding: Bool { frame.height > frame.width }
+
     static func containingCenter(of region: CGRect) -> NSScreen? {
         screens.first { $0.frame.contains(CGPoint(x: region.midX, y: region.midY)) }
     }
