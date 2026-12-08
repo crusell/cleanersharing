@@ -28,3 +28,18 @@ private let visible = CGRect(x: 0, y: 75, width: 5120, height: 1335)
     #expect(SnapZone.groups.joined().count == SnapZone.allCases.count)
     #expect(Set(SnapZone.groups.joined()) == Set(SnapZone.allCases))
 }
+
+@Test func snapZonesUseTheSizesSetInCleanerSnap() {
+    let sizes = SnapSizes(halves: [60, 40], thirds: [25, 50, 25])
+    func rect(_ zone: SnapZone) -> CGRect { zone.rect(in: visible, standing: false, sizes: sizes) }
+    #expect(rect(.leftHalf) == CGRect(x: 0, y: 75, width: 3072, height: 1335))
+    #expect(rect(.bottomHalf) == CGRect(x: 0, y: 75, width: 5120, height: 534))
+    #expect(rect(.centreThird) == CGRect(x: 1280, y: 75, width: 2560, height: 1335))
+    #expect(rect(.leftTwoThirds).width == 3413)
+    #expect(rect(.topLeft).width == 2560)
+}
+
+@Test(arguments: [[33, 34, 33], [50, 50], [5, 90, 5], [30, 30, 30], [Int.max, 1, 1]])
+func evenThirdsForTheDefaultAndUnusableSizes(parts: [Int]) {
+    #expect(SnapSizes(thirds: parts).thirds == [1 / 3, 2 / 3])
+}

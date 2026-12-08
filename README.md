@@ -32,7 +32,8 @@ The window you share is a mirror of the zone. It can stay behind your other wind
 - **Aspect Ratio** menu: Free, 16:9, 16:10 or 4:3.
 - **Draw Zone…** to drag out a zone of your own. Esc cancels.
 - **CleanerSnap Zones** menu, shown while [CleanerSnap](https://github.com/crusell/cleanersnap) is running: make the
-  zone a half, third, two thirds or quarter of the display, exactly where CleanerSnap puts windows.
+  zone a half, third, two thirds or quarter of the display, exactly where CleanerSnap puts windows. Sizes you set
+  for halves and thirds in CleanerSnap are used here too.
 - **Zone color** in Settings. Aura purple by default.
 - **Fit to Zone.** Drag another app's window into the zone and a *Fit to Zone* button appears on it. Click it and
   the window fills the zone. It is off until you
