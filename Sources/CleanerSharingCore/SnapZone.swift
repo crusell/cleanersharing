@@ -52,13 +52,17 @@ public enum SnapZone: CaseIterable, Sendable {
         }
     }
 
-    /// `visible` is the display without the menu bar and the Dock, in AppKit global coordinates.
-    public func rect(in visible: CGRect, standing: Bool, sizes: SnapSizes = SnapSizes()) -> CGRect {
+    /// `visible` is the display without the menu bar and the Dock. It and the result are in top-left global
+    /// coordinates, as in CleanerSnap, so that both round the same way.
+    public func rect(in visible: CGRect, standing: Bool, sizes: SnapSizes) -> CGRect {
         func cut(x x0: CGFloat, _ x1: CGFloat, y y0: CGFloat = 0, _ y1: CGFloat = 1) -> CGRect {
-            // Rounds the edges, not the sizes, so neighbours meet. y counts down from the top, as in CleanerSnap.
+            // Rounds the edges, not the sizes, so neighbours meet.
             let left = (visible.minX + visible.width * x0).rounded(), right = (visible.minX + visible.width * x1).rounded()
-            let top = visible.maxY - (visible.height * y0).rounded(), bottom = visible.maxY - (visible.height * y1).rounded()
-            return CGRect(x: left, y: bottom, width: right - left, height: top - bottom)
+            let top = (visible.minY + visible.height * y0).rounded(), bottom = (visible.minY + visible.height * y1).rounded()
+            return CGRect(x: left, y: top, width: right - left, height: bottom - top)
+        }
+        func third(_ start: CGFloat, _ end: CGFloat) -> CGRect {
+            standing ? cut(x: 0, 1, y: start, end) : cut(x: start, end)
         }
         let half = sizes.half, first = sizes.thirds[0], second = sizes.thirds[1]
         return switch self {
@@ -66,9 +70,9 @@ public enum SnapZone: CaseIterable, Sendable {
         case .rightHalf: cut(x: half, 1)
         case .topHalf: cut(x: 0, 1, y: 0, half)
         case .bottomHalf: cut(x: 0, 1, y: half, 1)
-        case .leftThird: standing ? cut(x: 0, 1, y: 0, first) : cut(x: 0, first)
-        case .centreThird: standing ? cut(x: 0, 1, y: first, second) : cut(x: first, second)
-        case .rightThird: standing ? cut(x: 0, 1, y: second, 1) : cut(x: second, 1)
+        case .leftThird: third(0, first)
+        case .centreThird: third(first, second)
+        case .rightThird: third(second, 1)
         case .leftTwoThirds: cut(x: 0, 2 / 3)
         case .rightTwoThirds: cut(x: 1 / 3, 1)
         case .topLeft: cut(x: 0, 1 / 2, y: 0, 1 / 2)

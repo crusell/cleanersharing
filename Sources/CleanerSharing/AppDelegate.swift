@@ -97,12 +97,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private static let snapID = "org.cleanersnap.CleanerSnap"
 
-    /// Where CleanerSnap would put a window now, with the sizes set in its Settings.
-    private func rect(of zone: SnapZone, on screen: NSScreen) -> CGRect {
+    /// The sizes set in CleanerSnap's Settings, read afresh.
+    private var snapSizes: SnapSizes {
         let defaults = UserDefaults(suiteName: Self.snapID)
-        let sizes = SnapSizes(halves: defaults?.array(forKey: "HalfSizes") as? [Int],
-                              thirds: defaults?.array(forKey: "ThirdSizes") as? [Int])
-        return zone.rect(in: screen.visibleFrame, standing: screen.isStanding, sizes: sizes)
+        return SnapSizes(halves: defaults?.array(forKey: "HalfSizes") as? [Int],
+                         thirds: defaults?.array(forKey: "ThirdSizes") as? [Int])
+    }
+
+    private func rect(of zone: SnapZone, on screen: NSScreen, sizes: SnapSizes) -> CGRect {
+        let height = NSScreen.screens[0].frame.height
+        let visible = FitToZone.flip(screen.visibleFrame, primaryHeight: height)
+        return FitToZone.flip(zone.rect(in: visible, standing: screen.isStanding, sizes: sizes), primaryHeight: height)
     }
 
     /// Offers CleanerSnap's zones while it runs, for the display the zone is on.
@@ -110,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let isSnapRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.snapID).isEmpty
         snapItem.isHidden = !isSnapRunning
         guard isSnapRunning, let screen = zoneScreen else { return }
+        let sizes = snapSizes
         let menu = NSMenu()
         for group in SnapZone.groups {
             if !menu.items.isEmpty { menu.addItem(.separator()) }
@@ -117,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let item = NSMenuItem(title: zone.title(standing: screen.isStanding), action: #selector(selectSnapZone), keyEquivalent: "")
                 item.target = self
                 item.representedObject = zone
-                item.state = isRunning && region == rect(of: zone, on: screen) ? .on : .off
+                item.state = isRunning && region == rect(of: zone, on: screen, sizes: sizes) ? .on : .off
                 menu.addItem(item)
             }
         }
@@ -127,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func selectSnapZone(_ sender: NSMenuItem) {
         guard let zone = sender.representedObject as? SnapZone, let screen = zoneScreen else { return }
         drawer.cancel()
-        use(rect(of: zone, on: screen), on: screen)
+        use(rect(of: zone, on: screen, sizes: snapSizes), on: screen)
     }
 
     @objc private func checkForUpdates() {
