@@ -94,16 +94,18 @@ public enum RegionGeometry {
     }
 
     private static func resize(_ region: CGRect, corner: Corner, by delta: CGVector, in display: CGRect) -> CGRect {
+        // CleanerSnap's zones can be smaller than the minimum; they must not jump to it.
+        let minimum = CGSize(width: min(minimumSize.width, region.width), height: min(minimumSize.height, region.height))
         var (minX, maxX, minY, maxY) = (region.minX, region.maxX, region.minY, region.maxY)
         if corner.isLeft {
-            minX = max(display.minX, min(minX + delta.dx, maxX - minimumSize.width))
+            minX = max(display.minX, min(minX + delta.dx, maxX - minimum.width))
         } else {
-            maxX = min(display.maxX, max(maxX + delta.dx, minX + minimumSize.width))
+            maxX = min(display.maxX, max(maxX + delta.dx, minX + minimum.width))
         }
         if corner.isBottom {
-            minY = max(display.minY, min(minY + delta.dy, maxY - minimumSize.height))
+            minY = max(display.minY, min(minY + delta.dy, maxY - minimum.height))
         } else {
-            maxY = min(display.maxY, max(maxY + delta.dy, minY + minimumSize.height))
+            maxY = min(display.maxY, max(maxY + delta.dy, minY + minimum.height))
         }
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }

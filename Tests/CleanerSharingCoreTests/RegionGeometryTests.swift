@@ -266,3 +266,10 @@ private func expectRatio(_ rect: CGRect, _ ratio: CGFloat, sourceLocation: Sourc
     #expect(FitToZone.centred(CGSize(width: 1200, height: 700), in: target)
         == CGRect(x: 0, y: 50, width: 1200, height: 700))
 }
+
+@Test func resizeFromBelowTheMinimumDoesNotJump() {
+    let small = CGRect(x: 0, y: 75, width: 171, height: 98)
+    #expect(RegionGeometry.resize(small, corner: .topRight, by: CGVector(dx: 1, dy: 2), in: primary)
+        == CGRect(x: 0, y: 75, width: 172, height: 100))
+    #expect(RegionGeometry.resize(small, corner: .topRight, by: CGVector(dx: -50, dy: -50), in: primary) == small)
+}
