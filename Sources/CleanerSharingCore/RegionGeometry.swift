@@ -126,6 +126,16 @@ public enum RegionGeometry {
         return band.width >= minimumSize.width && band.height >= minimumSize.height ? band : nil
     }
 
+    /// The frame of an outline around the region, pulled in where it would be off the display, under the menu bar or
+    /// under the Dock. `visible` is the display without those two. A side that is level with the Dock stays there.
+    public static func visibleOutline(of region: CGRect, border: CGFloat, display: CGRect, visible: CGRect) -> CGRect {
+        let minX = max(region.minX - border, region.minX < visible.minX ? display.minX : visible.minX)
+        let maxX = min(region.maxX + border, region.maxX > visible.maxX ? display.maxX : visible.maxX)
+        let minY = max(region.minY - border, region.minY < visible.minY ? display.minY : visible.minY)
+        let maxY = min(region.maxY + border, visible.maxY)
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
     /// Which part of the border ring `point` is on; nil for the interior.
     public static func hitZone(at point: CGPoint, in bounds: CGRect, border: CGFloat, cornerLength: CGFloat) -> HitZone? {
         guard !bounds.insetBy(dx: border, dy: border).contains(point) else { return nil }

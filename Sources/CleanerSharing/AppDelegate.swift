@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         OnboardingWindow.shared.onStart = { [weak self] in self?.start() }
         SettingsWindow.shared.onVisibilityChange = { [weak self] in self?.sendMirrorBack() }
         Settings.shared.onZoneColorChange = { [weak self] in
-            self?.overlay.contentView?.needsDisplay = true
+            self?.overlay.redraw()
             self?.drawer.redraw()
         }
         // No system prompt at launch; the guide raises them from its buttons.
@@ -228,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func show(_ region: CGRect, on screen: NSScreen) {
         self.region = region
         fitter.setZone(region)
-        overlay.show(region)
+        overlay.show(region, on: screen)
         mirror.resize(to: region.size, on: screen)
         engine.capture(region, on: screen)
     }

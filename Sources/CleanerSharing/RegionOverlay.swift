@@ -1,17 +1,12 @@
 import AppKit
 import CleanerSharingCore
 
-/// Outline around the shared region. Drag an edge to move it, a corner to resize it.
+/// A border just inside the window's frame.
 /// The interior is fully transparent, so the window server passes clicks through to the apps below.
-final class RegionOverlay: NSPanel {
+class OutlinePanel: NSPanel {
     static let border: CGFloat = 6
-    static let cornerLength: CGFloat = 24
 
-    var lockedRatio = AspectRatio.free
-    var onChange: ((CGRect, NSScreen) -> Void)?
-    var region: CGRect { frame.insetBy(dx: Self.border, dy: Self.border) }
-
-    init() {
+    init(contentView view: NSView) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -20,22 +15,54 @@ final class RegionOverlay: NSPanel {
         hasShadow = false
         hidesOnDeactivate = false
         animationBehavior = .none
-        contentView = BorderView()
+        contentView = view
     }
 
     /// AppKit would push the outline down from under the menu bar, away from the region it marks.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
-    func show(_ region: CGRect) {
+}
+
+/// Outline around the shared region. Drag an edge to move it, a corner to resize it.
+final class RegionOverlay: OutlinePanel {
+    static let cornerLength: CGFloat = 24
+
+    var lockedRatio = AspectRatio.free
+    var onChange: ((CGRect, NSScreen) -> Void)?
+    var region: CGRect { frame.insetBy(dx: Self.border, dy: Self.border) }
+
+    /// Shows the sides that would be hidden (screen edge, menu bar, Dock) just inside the region. Clicks pass
+    /// through, so scroll bars and tabs there keep working.
+    private let visibleOutline = OutlinePanel(contentView: BorderView())
+
+    init() {
+        super.init(contentView: DragView())
+        visibleOutline.ignoresMouseEvents = true
+    }
+
+    func show(_ region: CGRect, on screen: NSScreen) {
         setFrame(region.insetBy(dx: -Self.border, dy: -Self.border), display: true)
+        visibleOutline.setFrame(RegionGeometry.visibleOutline(of: region, border: Self.border, display: screen.frame,
+                                                              visible: screen.visibleFrame), display: true)
+    }
+
+    func redraw() {
+        contentView?.needsDisplay = true
+        visibleOutline.contentView?.needsDisplay = true
+    }
+
+    override func orderFrontRegardless() {
+        super.orderFrontRegardless()
+        visibleOutline.orderFrontRegardless()
+    }
+
+    override func orderOut(_ sender: Any?) {
+        super.orderOut(sender)
+        visibleOutline.orderOut(sender)
     }
 }
 
-private final class BorderView: NSView {
-    private var drag: (zone: HitZone, mouse: CGPoint, region: CGRect, screen: NSScreen)?
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
+private class BorderView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let ring = NSBezierPath(rect: bounds)
         ring.append(NSBezierPath(rect: bounds.insetBy(dx: RegionOverlay.border, dy: RegionOverlay.border)))
@@ -48,6 +75,12 @@ private final class BorderView: NSView {
         super.setFrameSize(newSize)
         needsDisplay = true
     }
+}
+
+private final class DragView: BorderView {
+    private var drag: (zone: HitZone, mouse: CGPoint, region: CGRect, screen: NSScreen)?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
         guard let overlay = window as? RegionOverlay,

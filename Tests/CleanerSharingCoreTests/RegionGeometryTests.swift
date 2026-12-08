@@ -273,3 +273,16 @@ private func expectRatio(_ rect: CGRect, _ ratio: CGFloat, sourceLocation: Sourc
         == CGRect(x: 0, y: 75, width: 172, height: 100))
     #expect(RegionGeometry.resize(small, corner: .topRight, by: CGVector(dx: -50, dy: -50), in: primary) == small)
 }
+
+@Test func outlineIsPulledInOnlyWhereItWouldBeHidden() {
+    func outline(_ region: CGRect, dock: CGFloat = 75) -> CGRect {
+        RegionGeometry.visibleOutline(of: region, border: 6, display: primary,
+                                      visible: CGRect(x: 0, y: dock, width: 5120, height: 1410 - dock))
+    }
+    #expect(outline(CGRect(x: 100, y: 100, width: 800, height: 600)) == CGRect(x: 94, y: 94, width: 812, height: 612))
+    // A centre third, with and without the Dock.
+    #expect(outline(CGRect(x: 1707, y: 75, width: 1706, height: 1335)) == CGRect(x: 1701, y: 75, width: 1718, height: 1335))
+    #expect(outline(CGRect(x: 1707, y: 0, width: 1706, height: 1410), dock: 0) == CGRect(x: 1701, y: 0, width: 1718, height: 1410))
+    // Includes the Dock, so the outline goes around it.
+    #expect(outline(primary) == CGRect(x: 0, y: 0, width: 5120, height: 1410))
+}
