@@ -6,7 +6,9 @@
 A small menu bar app for macOS 26+. Mark a zone of the desktop; CleanerSharing mirrors it into a window that you
 share in Microsoft Teams.
 
-**[⬇ Download CleanerSharing for macOS](https://github.com/crusell/cleanersharing/releases/latest/download/CleanerSharing.dmg)** · notarized, universal, macOS 26+
+**[⬇ Download CleanerSharing for macOS](https://github.com/crusell/cleanersharing/releases/latest/download/CleanerSharing.dmg)** · notarized, universal, macOS 26+ · [Website](https://cleanerapps.dev/sharing/)
+
+☕ [Buy me a coffee](https://buymeacoffee.com/crusell)
 
 ## Why
 
